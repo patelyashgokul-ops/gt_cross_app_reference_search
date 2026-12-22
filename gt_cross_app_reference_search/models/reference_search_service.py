@@ -84,6 +84,18 @@ class ReferenceSearch(models.AbstractModel):
         return model, domain, enabled
 
     @api.model
+    def workspace_options(self):
+        service = self._authorized()
+        companies = service._companies(None)
+        options = []
+        for company in companies:
+            categories = [p.category for p in PROVIDERS
+                          if service._scope(p, company)[1] is not Domain.FALSE]
+            if categories:
+                options.append(dict(id=company.id, name=company.name, categories=categories))
+        return options
+
+    @api.model
     def search_references(self, query, category=None, company_id=None, limit=GLOBAL_LIMIT):
         return self._authorized()._run_reference_search(query, category, company_id, limit)
 

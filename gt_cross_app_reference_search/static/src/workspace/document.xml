@@ -1,0 +1,53 @@
+<templates xml:space="preserve">
+    <t t-name="gt_cross_app_reference_search.Document">
+        <t t-set="r" t-value="this.props.row"/>
+        <article class="gt_doc" t-att-data-category="r.category" t-att-data-match="r.match_type">
+            <div class="gt_identity">
+                <i class="fa gt_symbol" t-att-class="this.icons[r.category]" aria-hidden="true"/>
+                <div>
+                    <div t-out="r.document_type"/>
+                    <strong class="fs-5" t-out="r.reference"/>
+                    <div t-if="r.partner_name" t-out="r.partner_name"/>
+                    <div t-if="r.product_name" t-out="r.product_name"/>
+                </div>
+            </div>
+            <div>
+                <span class="gt_kind" t-out="this.classification"/>
+                <span t-if="this.props.shared" class="ms-2">Shared across transactions</span>
+                <div t-foreach="r.match_reasons" t-as="reason" t-key="reason_index">
+                    <t t-set="parts" t-value="this.highlight(reason.value, this.props.query)"/>
+                    <t t-out="reason.label"/> — <t t-out="parts.before"/><mark t-if="parts.match" t-out="parts.match"/><t t-out="parts.after"/>
+                </div>
+                <t t-set="links" t-value="r.relationship_reasons || []"/>
+                <t t-foreach="links.slice(0, 1)" t-as="link" t-key="link_index">
+                    <t t-call="gt_cross_app_reference_search.Evidence"/>
+                </t>
+                <details t-if="links.length > 1">
+                    <summary>More connections</summary>
+                    <t t-foreach="links.slice(1)" t-as="link" t-key="link_index">
+                        <t t-call="gt_cross_app_reference_search.Evidence"/>
+                    </t>
+                </details>
+                <div t-if="r.tracking_reference">
+                    Tracking reference — <b t-out="r.tracking_reference"/>
+                    <button class="btn btn-link" t-on-click="this.copy">Copy reference</button>
+                </div>
+            </div>
+            <div>
+                <span t-if="r.state_label" class="gt_status" t-out="r.state_label"/>
+                <div t-if="r.company_name" t-out="r.company_name"/>
+                <time t-if="r.document_date" t-out="r.document_date"/>
+            </div>
+            <button class="btn btn-outline-secondary gt_open" t-att-aria-label="this.openLabel"
+                    t-att-disabled="this.props.busy" t-on-click="() => this.props.open(r)">
+                Open document <i class="fa fa-angle-right ms-1" aria-hidden="true"/>
+            </button>
+        </article>
+    </t>
+    <t t-name="gt_cross_app_reference_search.Evidence">
+        <div>
+            <t t-out="link.label"/>
+            <t t-if="link.source_key"> · <t t-out="this.props.index[link.source_key].reference"/></t>
+        </div>
+    </t>
+</templates>
