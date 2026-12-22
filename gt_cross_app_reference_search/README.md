@@ -1,6 +1,10 @@
 # Cross-App Reference Search
 
-Odoo 20 Community backend, phase 2. Install gt_cross_app_reference_search and assign Cross-App Reference Search User to internal users. Manager implies User. General Settings also requires native Settings and company write rights. Search, partial matching and all five categories default on per company. Neither group grants source permissions.
+Odoo 20 Community workspace, phase 3. Install gt_cross_app_reference_search and assign Cross-App Reference Search User to internal users. Manager implies User. General Settings also requires native Settings and company write rights. Search, partial matching and all five categories default on per company. Neither group grants source permissions.
+
+Open Cross-App Reference Search from the app switcher. Select a document category or active company, then press Enter or Search. Changing filters clears prior results. Include related documents uses verified transaction links. Clear the checkbox to search direct matches only. Tab to a group heading to expand or collapse it, or to Open document to recheck access and follow a link. Returning through the native action stack can repeat the submitted search in the same scope. Reloading clears the workspace.
+
+The new workspace_options() method returns a list of {id, name, categories} objects from active enabled companies with at least one readable provider. These are filter choices, never proof of record access. The workspace uses no additional source model reads. All search and open calls independently enforce the existing service policy.
 
 ## ORM contract
 

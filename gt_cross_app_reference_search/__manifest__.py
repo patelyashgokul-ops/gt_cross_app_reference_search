@@ -17,6 +17,7 @@
     "assets": {
         "web.assets_backend": ["gt_cross_app_reference_search/static/src/workspace/*"],
         "web.assets_unit_tests": ["gt_cross_app_reference_search/static/tests/*.test.js"],
+        "web.assets_tests": ["gt_cross_app_reference_search/static/tests/tours/*.js"],
     },
     "installable": True,
     "application": True,
