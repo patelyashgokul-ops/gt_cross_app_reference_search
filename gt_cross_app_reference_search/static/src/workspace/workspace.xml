@@ -6,7 +6,7 @@
             <div class="o_content">
                 <div class="gt_wrap">
                     <header>
-                        <h1><i class="fa fa-search me-2" aria-hidden="true"/>Cross-App Reference Search</h1>
+                        <h1><i class="oi me-2" data-icon="search" aria-hidden="true"/>Cross-App Reference Search</h1>
                         <p>Find a document and follow its verified connections across apps.</p>
                     </header>
                     <form class="gt_panel" t-if="s.companies.length" t-on-submit.prevent="this.search" autocomplete="off">
@@ -16,7 +16,7 @@
                                     placeholder="Enter PO, invoice, tracking, or serial number…"
                                     t-att-value="s.input" t-on-input="ev => s.input = ev.target.value"/>
                                 <button type="button" class="btn" t-on-click="this.clear" aria-label="Clear search">
-                                    <i class="fa fa-times" aria-hidden="true"/>
+                                    <i class="oi" data-icon="close" aria-hidden="true"/>
                                 </button>
                             </div>
                             <button class="btn gt_submit" type="submit">Search</button>
@@ -44,11 +44,15 @@
                         <span class="gt_help">Linked documents may have different references.</span>
                     </form>
                     <div role="status" class="gt_summary">
-                        <t t-if="s.loading"><i class="fa fa-hourglass-half me-2" aria-hidden="true"/>Searching…</t>
+                        <t t-if="s.loading"><i class="oi me-2" data-icon="search" aria-hidden="true"/>Searching…</t>
                         <t t-elif="result">
-                            <b><t t-out="result.total"/> documents</b> for “<t t-out="result.query"/>”
+                            <b t-if="result.total === 1">1 document</b>
+                            <b t-else=""><t t-out="result.total"/> documents</b> for “<t t-out="result.query"/>”
                             · <t t-out="result.direct"/> direct
-                            <t t-if="s.related"> · <t t-out="result.total - result.direct"/> related · <t t-out="result.groups"/> groups</t>
+                            <t t-if="s.related"> · <t t-out="result.total - result.direct"/> related ·
+                                <t t-if="result.groups === 1">1 group</t>
+                                <t t-else=""><t t-out="result.groups"/> groups</t>
+                            </t>
                             <div t-if="result.groups > 1">Multiple visible groups match this reference.</div>
                             <div t-if="result.limited">Results are limited. Refine your reference or filters.</div>
                         </t>
@@ -71,9 +75,9 @@
                             <h2 t-if="group.title" class="m-0">
                                 <button class="btn gt_heading" t-att-aria-expanded="s.collapsed[group.key] ? 'false' : 'true'"
                                     t-on-click="() => s.collapsed[group.key] = !s.collapsed[group.key]">
-                                    <i class="fa" t-att-class="this.icons[result.index[group.anchor_key].category]" aria-hidden="true"/>
+                                    <i class="oi" t-att-data-icon="this.icons[result.index[group.anchor_key].category]" aria-hidden="true"/>
                                     <t t-out="group.title"/>
-                                    <i class="fa ms-auto" t-att-class="s.collapsed[group.key] ? 'fa-angle-down' : 'fa-angle-up'" aria-hidden="true"/>
+                                    <i class="oi ms-auto" t-att-data-icon="s.collapsed[group.key] ? 'keyboard_arrow_down' : 'keyboard_arrow_up'" aria-hidden="true"/>
                                 </button>
                             </h2>
                             <t t-if="!s.collapsed[group.key]">

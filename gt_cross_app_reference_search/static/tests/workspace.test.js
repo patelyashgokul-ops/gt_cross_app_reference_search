@@ -23,6 +23,31 @@ test("shared membership preserves unique totals and direct priority", () => {
     expect(result.sections.map(s => s.keys)).toEqual([["invoice", "sale1"], ["invoice", "sale2"], ["extra"]]);
 });
 
+test("escaped document, query and evidence with shared membership", async () => {
+    const payload = "<img src=x onerror=alert(1)>";
+    onRpc("workspace_options", () => [{ id: 1, name: "QA", categories: ["sales"] }]);
+    onRpc("trace_references", () => ({
+        query: payload,
+        results: [{
+            key: "a", category: "sales", document_type: "Quotation", reference: payload,
+            is_direct_match: true, match_type: "exact",
+            match_reasons: [{ label: "Reference", value: payload }],
+            relationship_reasons: [{ label: payload }],
+        }],
+        transaction_groups: ["first", "second"].map(key => ({
+            key, title: key, anchor_key: "a", result_keys: ["a"],
+        })),
+    }));
+    const app = await mountWithCleanup(Workspace, { props: { action: {} } });
+    app.state.input = payload;
+    await app.search();
+    await animationFrame();
+    expect(".gt_workspace img").toHaveCount(0);
+    expect(".gt_doc mark").toHaveCount(2);
+    expect(".gt_doc .gt_open").toHaveCount(2);
+    expect(app.state.result.total).toBe(1);
+});
+
 test("supersession, duplicate prevention, clearing and filter invalidation", async () => {
     const pending = [];
     onRpc("workspace_options", () => [{ id: 1, name: "QA", categories: ["sales"] }]);

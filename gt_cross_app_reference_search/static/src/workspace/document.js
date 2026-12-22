@@ -4,8 +4,8 @@ import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 
 export const icons = {
-    sales: "fa-shopping-cart", purchase: "fa-shopping-bag", accounting: "fa-file-text-o",
-    inventory: "fa-truck", lots: "fa-barcode",
+    sales: "shopping_cart", purchase: "shopping_bag", accounting: "receipt_long",
+    inventory: "local_shipping", lots: "barcode",
 };
 
 export function highlight(value, query) {

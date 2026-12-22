@@ -3,7 +3,7 @@
         <t t-set="r" t-value="this.props.row"/>
         <article class="gt_doc" t-att-data-category="r.category" t-att-data-match="r.match_type">
             <div class="gt_identity">
-                <i class="fa gt_symbol" t-att-class="this.icons[r.category]" aria-hidden="true"/>
+                <i class="oi gt_symbol" t-att-data-icon="this.icons[r.category]" aria-hidden="true"/>
                 <div>
                     <div t-out="r.document_type"/>
                     <strong class="fs-5" t-out="r.reference"/>
@@ -40,7 +40,7 @@
             </div>
             <button class="btn btn-outline-secondary gt_open" t-att-aria-label="this.openLabel"
                     t-att-disabled="this.props.busy" t-on-click="() => this.props.open(r)">
-                Open document <i class="fa fa-angle-right ms-1" aria-hidden="true"/>
+                Open document <i class="oi ms-1" data-icon="keyboard_arrow_right" aria-hidden="true"/>
             </button>
         </article>
     </t>
