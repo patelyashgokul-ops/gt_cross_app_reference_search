@@ -1,7 +1,9 @@
 """Closed business routes. Each step is a search, never an x2many read."""
 from typing import NamedTuple
 
-from odoo import _lt
+from odoo.tools.translate import LazyTranslate
+
+_lt = LazyTranslate(__name__)
 
 SALE, BUY, ACCOUNT, PICK, LOT = "sale.order", "purchase.order", "account.move", "stock.picking", "stock.lot"
 SOL, POL, AML, MOVE, LINE = "sale.order.line", "purchase.order.line", "account.move.line", "stock.move", "stock.move.line"
@@ -66,3 +68,4 @@ NEXT = {
     "return_to_picking": ("picking_to_sale", "receipt_to_purchase"),
     "backorder_to_picking": ("picking_to_sale", "receipt_to_purchase"),
 }
+

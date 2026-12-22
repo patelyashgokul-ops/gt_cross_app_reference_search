@@ -1,6 +1,6 @@
 {
     "name": "Cross-App Reference Search",
-    "version": "20.0.1.0.0",
+    "version": "20.0.2.0.0",
     "category": "Productivity",
     "summary": "Find authorized business documents by exact or partial reference",
     "author": "Golok Technology",
