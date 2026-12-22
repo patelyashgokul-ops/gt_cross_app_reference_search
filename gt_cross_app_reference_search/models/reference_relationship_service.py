@@ -16,10 +16,9 @@ ANCHORS, RELATED, PER_ROOT, DEPTH, CALLS, ITEMS, BATCH = 25, 150, 50, 3, 150, 30
 
 
 class Trace:
-    def __init__(self, service, companies, category):
+    def __init__(self, service, category):
         self.service = service
         self.env = service.env
-        self.companies = companies
         self.category = category
         self.limited = False
         self.calls = 0
@@ -38,7 +37,7 @@ class Trace:
             self.limited = True
         return rows[:limit]
 
-    def _follow(self, source, route, root):
+    def _follow(self, source, route, root, parent):
         record = self.env[route.source].browse(source["res_id"])
         company = record.company_id
         provider = BY_MODEL[route.target]
@@ -74,7 +73,13 @@ class Trace:
                     criteria &= Domain("picking_id", "=", record.id)
             if name == MOVE and route.source == PICK and root["model"] == LOT:
                 criteria &= Domain("id", "in", self.movements.get((root["key"], source["key"]), ()))
+            if name == MOVE and route.target == LOT and parent and parent["model"] in (SALE, BUY):
+                criteria &= Domain("id", "in", self.movements.get((parent["key"], source["key"]), ()))
             rows = self._search(name, criteria, fields, company, required)
+            if name == MOVE and route.target == PICK and route.source in (SALE, BUY):
+                for row in rows:
+                    key = (source["key"], f"{PICK}:{row.picking_id.id}")
+                    self.movements.setdefault(key, set()).add(row.id)
             if name == LINE and route.source == LOT:
                 occurrences = {(r.move_id.id, r.picking_id.id) for r in rows}
             if name == MOVE and occurrences:
@@ -115,6 +120,9 @@ class Trace:
                 self.limited = True
                 continue
             scope = path[0] if root["model"] == LOT else None
+            parent = docs[path[-2]] if len(path) > 1 else None
+            if code == "picking_to_lot" and parent:
+                scope = parent["key"]
             token = (scope, path[-1], code)
             if token not in self.cache:
                 if self.calls >= CALLS:
@@ -122,7 +130,7 @@ class Trace:
                     break
                 self.calls += 1
                 try:
-                    self.cache[token] = self._follow(source, ROUTES[code], root)
+                    self.cache[token] = self._follow(source, ROUTES[code], root, parent)
                 except (AccessError, MissingError):
                     self.cache[token] = []
             for item in self.cache[token]:

@@ -124,6 +124,9 @@ class TestTrace(SearchCommon):
         self.assertEqual(self.trace("EXT-out_refund"), {key(self.moves["out_refund"])})
         self.assertEqual(len(self.data["transaction_groups"]), 1)
         self.assertIn(key(self.bill), self.trace("LOT165"))
+        for group in self.data["transaction_groups"]:
+            unrelated = self.receipt if group["anchor_key"] == key(self.so) else self.delivery
+            self.assertNotIn(key(unrelated), group["result_keys"])
         self.assertIn(key(self.inv), self.rows_by_key)
 
     def test_shared(self):
@@ -152,12 +155,15 @@ class TestTrace(SearchCommon):
 
     def test_serial(self):
         ret = self.picking(self.receipt.picking_type_id, "RETURN-C")
-        ret.return_id = self.delivery
+
         again = self.picking(self.delivery.picking_type_id, "AGAIN-C", "TRACK165")
         for picking in (self.delivery, ret, again):
             self.movement(picking, self.serial)
         self.assertEqual(self.trace("SER165"), {key(r) for r in (self.serial, self.delivery, ret, again)})
         self.assertNotEqual(self.rows_by_key[key(again)]["state"], "done")
+        self.assertNotIn(key(self.serial), self.trace(self.so.name))
+        ret.return_id = self.delivery
+        self.trace("SER165")
         self.assertNotIn("tracking_reference", self.rows_by_key[key(ret)])
         self.trace("TRACK165")
         self.assertEqual(self.data["summary"]["direct_matches"], 2)
@@ -166,9 +172,9 @@ class TestTrace(SearchCommon):
         self.assertEqual(self.trace(again.name), {key(again), key(self.serial)})
 
     def deny(self, record):
-        self.env["ir.rule"].sudo().create(dict(name="Trace restriction",
+        self.env["ir.access"].sudo().create(dict(name="Trace restriction",
             model_id=self.env["ir.model"]._get_id(record._name),
-            domain_force=str([("id", "not in", record.ids)])))
+            operation="r", domain=str([("id", "not in", record.ids)])))
 
     def test_restricted(self):
         self.assertIn(key(self.inv), self.trace(self.so.name))
@@ -192,11 +198,115 @@ class TestTrace(SearchCommon):
         self.deny(self.receipt.move_ids)
         self.assertNotIn(key(self.receipt), self.trace("LOT165"))
 
-    def test_field_permissions(self):
-        for model, field in (("account.move.line", "sale_line_ids"), ("sale.order.line", "invoice_lines"),
-                             ("account.move", "name")):
-            with patch.object(self.env[model]._fields[field], "groups", "base.group_system"):
-                self.assertNotIn(key(self.inv), self.trace(self.so.name))
+    def test_sale_link_field(self):
+        with patch.object(self.env["sale.order.line"]._fields["invoice_lines"], "groups", "base.group_system"):
+            self.assertNotIn(key(self.inv), self.trace(self.so.name))
+
+    def test_invoice_link_field(self):
+        with patch.object(self.env["account.move.line"]._fields["sale_line_ids"], "groups", "base.group_system"):
+            self.assertNotIn(key(self.inv), self.trace(self.so.name))
+
+    def test_target_field(self):
+        with patch.object(self.env["account.move"]._fields["name"], "groups", "base.group_system"):
+            self.assertNotIn(key(self.inv), self.trace(self.so.name))
+
+    def test_product_field(self):
         with patch.object(self.env["product.template"]._fields["name"], "groups", "base.group_system"):
             self.trace(self.so.name)
             self.assertNotIn("product_name", self.rows_by_key[key(self.lot)])
+
+    def test_roles(self):
+        for user in (self.portal, self.admin):
+            with self.assertRaises(AccessError):
+                self.as_user(user).trace_references("SALE-DOC")
+        self.assertFalse(self.trace("SALE-DOC", self.as_user(self.manager)))
+        warehouse = self.make_user("warehouse", "gt_cross_app_reference_search.group_search_manager,stock.group_stock_user")
+        svc = self.as_user(warehouse)
+        self.assertFalse(svc.env["account.move.line"].has_access("read"))
+        self.assertIn(key(self.delivery), self.trace("TRACK165", svc))
+        self.assertNotIn(key(self.inv), self.rows_by_key)
+
+    def test_companies(self):
+        svc = self.as_user(self.broad, self.both)
+        self.assertEqual(self.trace("PO-165", svc), {key(self.quote), key(self.other)})
+        for company, sale in ((self.a, self.quote), (self.b, self.other)):
+            self.assertEqual(self.trace("PO-165", svc, company_id=company.id), {key(sale)})
+        for service in (self.service, self.as_user(self.rep, self.both)):
+            with self.assertRaises(AccessError):
+                service.trace_references("PO-165", company_id=self.b.id)
+        duplicates = [self.make_lot("LOT165", "lot", c) for c in (self.a, self.b)]
+        self.trace("LOT165", svc)
+        self.assertEqual(self.data["summary"]["direct_matches"], 3)
+        self.assertTrue(all(key(r) in self.rows_by_key for r in duplicates))
+        self.b.sudo().gt_search_enabled = False
+        self.assertEqual(self.trace("PO-165", svc), {key(self.quote)})
+
+    def test_filters(self):
+        self.assertEqual(self.trace(self.so.name, category="inventory"), {key(self.delivery)})
+        self.assertNotIn(self.so.name, json.dumps(self.data["results"]))
+        self.a.sudo().gt_search_inventory = False
+        self.assertFalse(self.trace(self.so.name, category="lots"))
+        self.assertEqual(self.trace("LOT165"), {key(self.lot)})
+        self.a.sudo().gt_search_sales = False
+        self.assertFalse(self.trace(self.so.name))
+
+    def test_limits(self):
+        for attr in ("CALLS", "RELATED", "DEPTH", "ITEMS"):
+            with patch.object(engine, attr, 1):
+                keys = self.trace(self.so.name)
+                self.assertIn(key(self.so), keys)
+                if attr == "DEPTH":
+                    self.assertNotIn(key(self.lot), keys)
+                else:
+                    self.assertTrue(self.data["limits_reached"])
+        self.batch(18)
+        for i in range(14):
+            self.picking(self.delivery.picking_type_id, f"BOUND165-D{i}")
+        self.trace("BOUND165")
+        self.assertTrue(self.data["limits_reached"])
+        self.assertEqual(len(self.data["transaction_groups"]), 30)
+        self.assertEqual(self.data["summary"]["direct_matches"], 32)
+
+    def test_history(self):
+        for i in range(52):
+            p = self.picking(self.delivery.picking_type_id, f"HISTORY-D{i}")
+            self.movement(p, self.lot, sale_line_id=self.sol.id)
+        for q in ("LOT165", self.so.name):
+            self.assertEqual(len(self.trace(q)), 51)
+            self.assertTrue(self.data["limits_reached"])
+            first = self.data
+            self.trace(q)
+            self.assertEqual(self.data, first)
+
+    def test_freshness(self):
+        docs = [self.so, self.sol, self.inv, self.delivery, self.lot]
+        self.env.flush_all()
+        before = [r.write_date for r in docs]
+        self.trace("CUSTOMER-778")
+        self.env.invalidate_all()
+        self.assertEqual(before, [r.write_date for r in docs])
+        self.delivery.carrier_tracking_ref = "CHANGED"
+        self.trace("CUSTOMER-778")
+        self.assertEqual(self.rows_by_key[key(self.delivery)]["tracking_reference"], "CHANGED")
+
+
+    def test_anchor_priority(self):
+        self.po.sudo().partner_ref = "CUSTOMER-778"
+        with patch.object(engine, "ANCHORS", 1):
+            self.assertIn(key(self.delivery), self.trace("CUSTOMER-778"))
+            self.assertNotIn(key(self.bill), self.rows_by_key)
+            self.assertEqual(self.data["summary"]["direct_matches"], 2)
+            self.assertTrue(self.data["limits_reached"])
+        self.delivery.carrier_tracking_ref = "CUSTOMER-778"
+        self.trace("CUSTOMER-778")
+        row = self.rows_by_key[key(self.delivery)]
+        self.assertTrue(row["is_direct_match"])
+        self.assertTrue(row["relationship_reasons"])
+        self.assertEqual(self.data["summary"]["direct_matches"], 3)
+
+    def test_vendor_credit(self):
+        credit = self._create_invoice_one_line(price_unit=10, partner_id=self.partner_a,
+            move_type="in_refund", reversed_entry_id=self.bill.id, ref="VC-778")
+        self.assertIn(key(credit), self.trace("VENDOR165"))
+        self.assertIn(key(self.po), self.trace("VC-778"))
+        self.assertNotIn(key(self.so), self.rows_by_key)

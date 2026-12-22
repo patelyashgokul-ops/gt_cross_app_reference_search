@@ -85,14 +85,13 @@ class ReferenceSearch(models.AbstractModel):
 
     @api.model
     def search_references(self, query, category=None, company_id=None, limit=GLOBAL_LIMIT):
-        return self._authorized()._search(query, category, company_id, limit)
+        return self._authorized()._run_reference_search(query, category, company_id, limit)
 
     @api.model
     def trace_references(self, query, category=None, company_id=None, limit=GLOBAL_LIMIT):
-        return self._authorized()._search(query, category, company_id, limit, trace=True)
+        return self._authorized()._run_reference_search(query, category, company_id, limit, trace=True)
 
-    def _search(self, query, category, company_id, limit, trace=False):
-        service = self
+    def _run_reference_search(self, query, category, company_id, limit, trace=False):
         if (not isinstance(query, str) or len(query) > 128 or len(query.strip()) < 2
                 or any(unicodedata.category(char) in ("Cc", "Cs") for char in query)):
             raise ValidationError(self.env._("Enter a reference of 2 to 128 printable characters."))
@@ -101,14 +100,14 @@ class ReferenceSearch(models.AbstractModel):
         if type(limit) is not int or not 1 <= limit <= GLOBAL_LIMIT:
             raise ValidationError(self.env._("Choose a result limit between 1 and 100."))
         query = query.strip()
-        companies = service._companies(company_id)
+        companies = self._companies(company_id)
         ranked = []
         more = False
         for priority, provider in enumerate(PROVIDERS):
             if not trace and category is not None and provider.category != category:
                 continue
             try:
-                rows, truncated = service._find(provider, companies, query)
+                rows, truncated = self._find(provider, companies, query)
             except (AccessError, MissingError):
                 continue
             more |= truncated
@@ -116,7 +115,7 @@ class ReferenceSearch(models.AbstractModel):
                 ranked.append((rank, priority, row["reference"], row["res_id"], row))
         if trace:
             from .reference_relationship_service import Trace
-            return Trace(self, companies, category).resolve(query, [r[-1] for r in sorted(ranked)], limit, more)
+            return Trace(self, category).resolve(query, [r[-1] for r in sorted(ranked)], limit, more)
         results = [item[-1] for item in sorted(ranked)[:limit]]
         return {"query": query, "results": results, "returned_count": len(results),
                 "has_more": more or len(ranked) > limit}
@@ -182,7 +181,8 @@ class ReferenceSearch(models.AbstractModel):
             templates = _related(records, "product_id", "product_tmpl_id")
             products = self.env["product.product"]
             if templates:
-                names = _related(products.browse(list(templates)), "product_tmpl_id", "name")
+                labels = _related(products.browse(list(templates)), "product_tmpl_id", "name")
+                names = {pid: labels.get(t.id) for pid, t in templates.items()}
             if templates and _readable(products, "tracking"):
                 tracking = _related(products.browse(list(templates)), "product_tmpl_id", "tracking")
                 codes = {pid: tracking.get(t.id) for pid, t in templates.items()}
@@ -201,8 +201,8 @@ class ReferenceSearch(models.AbstractModel):
                 "reference": row.name if row.name and row.name != "/" else (reasons[0]["value"] if reasons else self.env._("Unnumbered")),
                 "is_direct_match": True, "match_type": RANKS[rank], "match_reasons": reasons,
             }
-            if names and names.get(templates.get(row.product_id.id).id if row.product_id.id in templates else None):
-                item["product_name"] = names[templates[row.product_id.id].id]
+            if names and names.get(row.product_id.id):
+                item["product_name"] = names[row.product_id.id]
             if companies.get(row.company_id.id):
                 item["company_name"] = companies[row.company_id.id]
             if partners and partners.get(row.partner_id.id):

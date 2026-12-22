@@ -31,6 +31,14 @@ def response(env, query, selected, paths, limited):
             covered.update(keys)
         elif keys and path[0] in selected:
             standalone.setdefault(path[0], set()).update(keys)
+    # A direct invoice can have an order and a reversal on sibling paths.
+    for anchor, related in standalone.items():
+        if selected[anchor]["category"] == "lots":
+            continue
+        for keys in members.values():
+            if anchor in keys:
+                keys.update(related)
+                covered.update(related)
     for key, row in selected.items():
         if key not in covered and row["is_direct_match"]:
             members[key] = standalone.get(key, {key})
