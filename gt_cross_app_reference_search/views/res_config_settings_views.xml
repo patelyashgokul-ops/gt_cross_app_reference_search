@@ -6,15 +6,16 @@
         <field name="arch" type="xml">
             <xpath expr="//app[@name='general_settings']" position="inside">
                 <block title="Cross-App Reference Search" groups="gt_cross_app_reference_search.group_search_manager">
-                    <setting company_dependent="1"><field name="gt_search_enabled"/></setting>
-                    <setting company_dependent="1"><field name="gt_search_partial"/></setting>
-                    <setting company_dependent="1"><field name="gt_search_sales"/></setting>
-                    <setting company_dependent="1"><field name="gt_search_purchase"/></setting>
-                    <setting company_dependent="1"><field name="gt_search_accounting"/></setting>
-                    <setting company_dependent="1"><field name="gt_search_inventory"/></setting>
-                    <setting company_dependent="1"><field name="gt_search_lots"/></setting>
+                    <setting company_dependent="1" help="Allow authorized users to search this company."><field name="gt_search_enabled"/></setting>
+                    <setting company_dependent="1" help="Match part of a reference from three characters onward."><field name="gt_search_partial"/></setting>
+                    <setting company_dependent="1" help="Search quotations and sales orders."><field name="gt_search_sales"/></setting>
+                    <setting company_dependent="1" help="Search requests for quotation and purchase orders."><field name="gt_search_purchase"/></setting>
+                    <setting company_dependent="1" help="Include authorized invoices, bills and credit notes."><field name="gt_search_accounting"/></setting>
+                    <setting company_dependent="1" help="Search stock transfers and carrier tracking references."><field name="gt_search_inventory"/></setting>
+                    <setting company_dependent="1" help="Find lots and serials recorded for this company."><field name="gt_search_lots"/></setting>
                 </block>
             </xpath>
         </field>
     </record>
 </odoo>
+

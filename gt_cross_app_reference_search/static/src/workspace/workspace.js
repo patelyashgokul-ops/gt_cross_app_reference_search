@@ -1,13 +1,15 @@
-import { Component, onWillDestroy, onWillStart, proxy, signal, useProps } from "@odoo/owl";
+import { Component, onWillDestroy, onWillStart, proxy, signal, useListener, useProps } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { ConnectionLostError } from "@web/core/network/rpc";
 import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
+import { useSetupAction } from "@web/search/action_hook";
 import { useAutofocus, useService } from "@web/core/utils/hooks";
 import { standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 import { DocumentResult, icons } from "./document";
 
 const MODEL = "gt.reference.search.service";
+const resume = Symbol("referenceSearch");
 const scope = () => user.activeCompanies.map(c => c.id).join(",");
 const invalid = () => _t("Enter a reference of 2 to 128 printable characters.");
 
@@ -62,7 +64,28 @@ export class Workspace extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         useAutofocus({ ref: this.input });
-        onWillStart(() => this.load());
+        useListener(window, "focus", () => this.current(this.generation));
+        useSetupAction({
+            getLocalState: () => {
+                const { company, category, related, submitted } = this.state;
+                return { [resume]: { scope: this.scope, company, category, related, submitted } };
+            },
+        });
+        onWillStart(async () => {
+            await this.load();
+            const saved = this.props.state?.[resume];
+            if (!this.dead && saved?.submitted && saved.scope === scope() && this.state.companies.length) {
+                const { company, category, related, submitted } = saved;
+                if (company && !this.state.companies.some(c => c.id === Number(company))) {
+                    return;
+                }
+                this.state.company = company;
+                if (!category || this.filters.some(([name]) => name === category)) {
+                    Object.assign(this.state, { category, related, input: submitted });
+                    await this.search();
+                }
+            }
+        });
         onWillDestroy(() => {
             this.dead = true;
             this.generation++;

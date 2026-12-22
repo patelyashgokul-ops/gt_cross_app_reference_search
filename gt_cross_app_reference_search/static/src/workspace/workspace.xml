@@ -1,0 +1,90 @@
+<templates xml:space="preserve">
+    <t t-name="gt_cross_app_reference_search.Workspace">
+        <t t-set="s" t-value="this.state"/>
+        <t t-set="result" t-value="s.result"/>
+        <div class="o_action gt_workspace">
+            <div class="o_content">
+                <div class="gt_wrap">
+                    <header>
+                        <h1><i class="fa fa-search me-2" aria-hidden="true"/>Cross-App Reference Search</h1>
+                        <p>Find a document and follow its verified connections across apps.</p>
+                    </header>
+                    <form class="gt_panel" t-if="s.companies.length" t-on-submit.prevent="this.search" autocomplete="off">
+                        <div class="gt_search">
+                            <div class="gt_field">
+                                <input t-ref="this.input" aria-label="Business reference" spellcheck="false"
+                                    placeholder="Enter PO, invoice, tracking, or serial number…"
+                                    t-att-value="s.input" t-on-input="ev => s.input = ev.target.value"/>
+                                <button type="button" class="btn" t-on-click="this.clear" aria-label="Clear search">
+                                    <i class="fa fa-times" aria-hidden="true"/>
+                                </button>
+                            </div>
+                            <button class="btn gt_submit" type="submit">Search</button>
+                        </div>
+                        <div class="gt_controls">
+                            <div role="group" aria-label="Document type" class="gt_filters">
+                                <button type="button" class="btn" t-att-aria-pressed="s.category === '' ? 'true' : 'false'"
+                                    t-on-click="() => this.filter('category', '')">All Documents</button>
+                                <button t-foreach="this.filters" t-as="f" t-key="f[0]" type="button" class="btn"
+                                    t-att-data-filter="f[0]" t-att-aria-pressed="s.category === f[0] ? 'true' : 'false'"
+                                    t-on-click="() => this.filter('category', f[0])" t-out="f[1]"/>
+                            </div>
+                            <select class="form-select" aria-label="Active company"
+                                    t-on-change="ev => this.filter('company', ev.target.value)">
+                                <option value="">All active companies</option>
+                                <option t-foreach="s.companies" t-as="c" t-key="c.id" t-att-value="c.id"
+                                    t-att-selected="s.company == c.id" t-out="c.name"/>
+                            </select>
+                        </div>
+                        <label class="gt_toggle">
+                            <input type="checkbox" t-att-checked="s.related"
+                                t-on-change="ev => this.filter('related', ev.target.checked)"/>
+                            Include related documents
+                        </label>
+                        <span class="gt_help">Linked documents may have different references.</span>
+                    </form>
+                    <div role="status" class="gt_summary">
+                        <t t-if="s.loading"><i class="fa fa-hourglass-half me-2" aria-hidden="true"/>Searching…</t>
+                        <t t-elif="result">
+                            <b><t t-out="result.total"/> documents</b> for “<t t-out="result.query"/>”
+                            · <t t-out="result.direct"/> direct
+                            <t t-if="s.related"> · <t t-out="result.total - result.direct"/> related · <t t-out="result.groups"/> groups</t>
+                            <div t-if="result.groups > 1">Multiple visible groups match this reference.</div>
+                            <div t-if="result.limited">Results are limited. Refine your reference or filters.</div>
+                        </t>
+                    </div>
+                    <div t-if="s.error" role="alert" class="alert alert-warning">
+                        <t t-out="s.error"/>
+                        <button class="btn btn-link" t-if="s.retry and (!s.submitted or s.input.trim() === s.submitted)"
+                            t-on-click="() => s.submitted ? this.search() : this.load()">Retry</button>
+                    </div>
+                    <div t-elif="!s.companies.length" class="gt_empty">Search is unavailable for the active companies.</div>
+                    <div t-elif="!result and !s.loading" class="gt_empty">
+                        <h2>Find any supported business reference</h2>
+                        Search an order, customer PO, invoice, delivery, tracking reference, or serial number.
+                    </div>
+                    <div t-elif="result and !result.total" class="gt_empty">
+                        <h2>No matching documents found</h2>Check the reference or adjust your filters.
+                    </div>
+                    <t t-if="result">
+                        <section t-foreach="result.sections" t-as="group" t-key="group.key" class="gt_panel gt_group">
+                            <h2 t-if="group.title" class="m-0">
+                                <button class="btn gt_heading" t-att-aria-expanded="s.collapsed[group.key] ? 'false' : 'true'"
+                                    t-on-click="() => s.collapsed[group.key] = !s.collapsed[group.key]">
+                                    <i class="fa" t-att-class="this.icons[result.index[group.anchor_key].category]" aria-hidden="true"/>
+                                    <t t-out="group.title"/>
+                                    <i class="fa ms-auto" t-att-class="s.collapsed[group.key] ? 'fa-angle-down' : 'fa-angle-up'" aria-hidden="true"/>
+                                </button>
+                            </h2>
+                            <t t-if="!s.collapsed[group.key]">
+                                <DocumentResult t-foreach="group.keys" t-as="key" t-key="key"
+                                    row="result.index[key]" query="result.query" shared="result.counts[key] > 1"
+                                    index="result.index" open.bind="this.open" busy="s.opening"/>
+                            </t>
+                        </section>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

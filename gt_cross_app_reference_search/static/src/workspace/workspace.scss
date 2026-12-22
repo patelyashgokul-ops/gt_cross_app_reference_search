@@ -1,0 +1,120 @@
+.gt_workspace {
+    --gt-accent: #08685f;
+    --gt-ink: #19334c;
+    --gt-line: var(--border-color, #d8e0e6);
+    background: var(--o-view-background-color, #f5f7fa);
+    overflow-wrap: anywhere;
+
+    .o_content { overflow: auto; }
+    .gt_wrap { max-width: 1180px; margin: auto; padding: 28px 24px 56px; }
+    h1, h2 { color: var(--gt-ink); font-weight: 600; font-size: 1.2rem; }
+    h1 { font-size: 1.55rem; margin-bottom: 5px; }
+    header { margin-bottom: 20px; }
+    header i, .gt_symbol { color: var(--gt-accent); }
+    .gt_panel {
+        background: var(--body-bg, white);
+        border: 1px solid var(--gt-line);
+        border-radius: 12px;
+        box-shadow: 0 2px 5px rgba(24, 48, 74, .05);
+        margin-bottom: 14px;
+    }
+    form { padding: 20px; }
+    .gt_search, .gt_field, .gt_controls, .gt_filters, .gt_identity, .gt_heading {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .gt_field {
+        flex: 1;
+        min-width: 0;
+        border: 1px solid #8798a8;
+        border-radius: 8px;
+        padding-inline-start: 14px;
+        input {
+            min-width: 0;
+            flex: 1;
+            height: 44px;
+            font-size: 16px;
+            border: none;
+            background: transparent;
+            color: inherit;
+            outline: none;
+        }
+    }
+    .btn, select { border-radius: 7px; min-height: 36px; }
+    .gt_submit {
+        background: var(--gt-accent);
+        color: white;
+        height: 46px;
+        padding-inline: 26px;
+        font-weight: 600;
+        &:hover { background: #064d47; }
+    }
+    .gt_controls { flex-wrap: wrap; justify-content: space-between; margin: 14px 0 6px; }
+    .gt_filters {
+        gap: 4px;
+        flex-wrap: wrap;
+        .btn { color: inherit; }
+        .btn:hover { background: rgba(77, 135, 149, .1); }
+        [aria-pressed="true"] { background: #def3ef; color: #085d54; font-weight: 600; }
+    }
+    select { width: auto; max-width: 100%; }
+    .gt_toggle { display: inline-flex; gap: 8px; align-items: center; min-height: 36px; margin-inline-end: 10px; cursor: pointer; }
+    input[type="checkbox"] { accent-color: var(--gt-accent); width: 17px; height: 17px; }
+    .gt_summary:not(:empty) { margin: 18px 0 12px; }
+    .gt_empty { padding: 38px 12px; text-align: center; }
+    .gt_heading {
+        width: 100%;
+        background: #edf3f8;
+        color: var(--gt-ink);
+        font-size: 1.05rem;
+        text-align: start;
+        font-weight: 600;
+        padding: 12px 18px;
+        border-radius: 11px 11px 0 0;
+        &[aria-expanded="false"] { border-radius: 11px; }
+        &:hover { background: #e2edf5; }
+    }
+    .gt_doc {
+        display: grid;
+        grid-template-columns: 1.1fr 1.45fr .8fr auto;
+        padding: 16px 18px;
+        align-items: center;
+        gap: 16px;
+        > * { min-width: 0; }
+        + .gt_doc { border-top: 1px solid var(--gt-line); }
+    }
+    .gt_identity { align-items: start; }
+    .gt_symbol { margin-top: 4px; font-size: 17px; width: 21px; flex-shrink: 0; }
+    .gt_kind, .gt_status {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 6px;
+        margin-bottom: 4px;
+        background: #e8eefb;
+        color: #2a467a;
+        font-weight: 600;
+    }
+    .gt_status, [data-match="related"] .gt_kind { background: #edf0f4; color: #394961; }
+    [data-match^="exact"] .gt_kind { background: var(--gt-accent); color: white; }
+    mark { background: #ffebad; color: #392c06; padding: 0; }
+    summary { cursor: pointer; }
+    :is(button, select, summary, input[type="checkbox"]):focus-visible, .gt_field:focus-within {
+        outline: 3px solid #2178c2;
+        outline-offset: 2px;
+    }
+    @media (max-width: 900px) {
+        .gt_doc { grid-template-columns: 1fr 1.25fr; }
+        .gt_open { justify-self: start; }
+    }
+    @media (max-width: 600px) {
+        .gt_wrap { padding: 16px 10px 40px; }
+        form, .gt_doc { padding: 12px; }
+        .gt_search { gap: 6px; }
+        .gt_submit { padding-inline: 12px; }
+        .gt_help { display: block; }
+        .gt_doc { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+        select, .gt_open { width: 100%; }
+        .btn, select { min-height: 42px; }
+    }
+}
