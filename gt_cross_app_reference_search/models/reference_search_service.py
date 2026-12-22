@@ -180,7 +180,7 @@ class ReferenceSearch(models.AbstractModel):
                 code = codes.get(code.id)
             item = {
                 "key": f"{provider.model}:{row.id}", "model": provider.model, "res_id": row.id,
-                "category": provider.category, "document_type": document_type(provider.category, code),
+                "category": provider.category, "document_type": document_type(self.env, provider.category, code),
                 "reference": row.name if row.name and row.name != "/" else reasons[0]["value"],
                 "is_direct_match": True, "match_type": RANKS[rank], "match_reasons": reasons,
             }
@@ -212,3 +212,4 @@ class ReferenceSearch(models.AbstractModel):
             raise unavailable from None
         return {"type": "ir.actions.act_window", "res_model": provider.model, "res_id": res_id,
                 "views": [(False, "form")], "target": "current"}
+

@@ -86,7 +86,7 @@ class SearchCommon(AccountTestInvoicingCommon):
         return row
 
     def batch(self, count):
-        return self.env["sale.order"].create([
+        return self.env["sale.order"].with_user(self.broad).with_context(allowed_company_ids=[self.a.id]).create([
             {"partner_id": self.partner_a.id, "name": f"BOUND165-{index:04}"}
             for index in range(count)
         ])

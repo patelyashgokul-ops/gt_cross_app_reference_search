@@ -1,7 +1,5 @@
 from typing import NamedTuple
 
-from odoo import _
-
 
 class Provider(NamedTuple):
     category: str
@@ -21,19 +19,20 @@ PROVIDERS = (
 MOVE_TYPES = ("out_invoice", "in_invoice", "out_refund", "in_refund")
 
 
-def document_type(category, code):
+def document_type(env, category, code):
     if category == "sales":
-        return _("Quotation") if code in ("draft", "sent") else _("Sales Order")
+        return env._("Quotation") if code in ("draft", "sent") else env._("Sales Order")
     if category == "purchase":
-        return _("Request for Quotation") if code in ("draft", "sent") else _("Purchase Order")
+        return env._("Request for Quotation") if code in ("draft", "sent") else env._("Purchase Order")
     if category == "accounting":
         return {
-            "out_invoice": _("Customer Invoice"), "in_invoice": _("Vendor Bill"),
-            "out_refund": _("Customer Credit Note"), "in_refund": _("Vendor Credit Note"),
+            "out_invoice": env._("Customer Invoice"), "in_invoice": env._("Vendor Bill"),
+            "out_refund": env._("Customer Credit Note"), "in_refund": env._("Vendor Credit Note"),
         }[code]
     if category == "inventory":
         return {
-            "incoming": _("Receipt"), "outgoing": _("Delivery"),
-            "internal": _("Internal Transfer"),
-        }.get(code, _("Transfer"))
-    return {"lot": _("Lot"), "serial": _("Serial Number")}.get(code, _("Lot/Serial Number"))
+            "incoming": env._("Receipt"), "outgoing": env._("Delivery"),
+            "internal": env._("Internal Transfer"),
+        }.get(code, env._("Transfer"))
+    return {"lot": env._("Lot"), "serial": env._("Serial Number")}.get(code, env._("Lot/Serial Number"))
+
