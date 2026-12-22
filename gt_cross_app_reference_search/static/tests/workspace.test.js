@@ -1,8 +1,11 @@
 import { expect, test } from "@odoo/hoot";
+import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 import { animationFrame } from "@odoo/hoot-mock";
 import { mountWithCleanup, onRpc } from "@web/../tests/web_test_helpers";
 import { Workspace, organize, valid } from "@gt_cross_app_reference_search/workspace/workspace";
 import { highlight } from "@gt_cross_app_reference_search/workspace/document";
+
+defineMailModels();
 
 test("validate code points before trimming and preserve literal text", () => {
     for (const value of ["", " x ", "X".repeat(129), "AB\n", "AB\u0000"]) {
