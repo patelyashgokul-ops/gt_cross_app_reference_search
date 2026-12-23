@@ -350,8 +350,8 @@ class TestTrace(SearchCommon):
             for query in ("' OR 1=1 --", "<script>alert(1)</script>", "%%__", "東京🛒"):
                 self.assertEqual(method(query)["results"], [])
         for ids in ([self.a.id] * 2, [True], [{}], [], [self.b.id]):
-            with self.assertRaises(AccessError):
-                self.service.with_context(allowed_company_ids=ids).trace_references("TRACE")
+            with self.subTest(ids=ids), self.assertRaises(AccessError):
+                self.as_user(self.rep).with_context(allowed_company_ids=ids).trace_references("TRACE")
         with self.assertRaises(AccessError):
             self.as_user(self.env.ref("base.public_user")).workspace_options()
 
