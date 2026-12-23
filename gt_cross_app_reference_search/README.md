@@ -1,10 +1,41 @@
 # Cross-App Reference Search
 
-Odoo 20 Community workspace, phase 3. Install gt_cross_app_reference_search and assign Cross-App Reference Search User to internal users. Manager implies User. General Settings also requires native Settings and company write rights. Search, partial matching and all five categories default on per company. Neither group grants source permissions.
+A customer gives you a PO number. Find the matching quotations and sales orders, check linked invoices and transfers, and open the right document without copying references between apps. Search is read-only. Actions in a native form follow your existing Odoo permissions.
 
-Open Cross-App Reference Search from the app switcher. Select a document category or active company, then press Enter or Search. Changing filters clears prior results. Include related documents uses verified transaction links. Clear the checkbox to search direct matches only. Tab to a group heading to expand or collapse it, or to Open document to recheck access and follow a link. Returning through the native action stack can repeat the submitted search in the same scope. Reloading clears the workspace.
+## Install and configure
 
-The new workspace_options() method returns a list of {id, name, categories} objects from active enabled companies with at least one readable provider. These are filter choices, never proof of record access. The workspace uses no additional source model reads. All search and open calls independently enforce the existing service policy.
+1. Put `gt_cross_app_reference_search` on the Odoo 20 Community addons path, restart the service and update the Apps list in developer mode. Install **Cross-App Reference Search**. Odoo installs Delivery – Stock (`stock_delivery`) and Purchase Stock (`purchase_stock`) with their standard dependencies.
+2. Assign **Cross-App Reference Search User** to internal staff. **Cross-App Reference Search Manager** includes User. Neither role grants access to sales, purchasing, stock or accounting records.
+3. For each company, open General Settings and find Cross-App Reference Search. Changing settings requires the Manager role, native Settings rights and company write access. Search, partial matching and all five categories start enabled.
+4. Open the app from the app switcher. Enter a reference and press Enter or Search. Use Tab and Shift+Tab to reach filters, Space to toggle a group and Enter to open a document. Clear resets the query. Changing a filter clears the results, then press Search again.
+
+## Read the results
+
+Try a customer PO, quotation, sales order, RFQ, purchase order, vendor reference, invoice, bill, credit note, transfer, carrier tracking number, lot or serial. Enter 2–128 printable characters. Exact matches come first. With partial matching enabled, three or more characters can match a prefix or substring. Percent and underscore are literal.
+
+**Direct** cards show the field and matching text. **Related** cards explain the link. Expand More connections to inspect additional evidence. A transaction group provides context. A shared invoice can appear under several orders and counts once. Compare company, partner, reference and date before opening a result. A date on a purchase order is its deadline. Timestamps use the UTC day.
+
+With Include related documents enabled, the category filter selects cards to display. For example, enter a customer PO and choose Inventory to see linked transfers. Turn the checkbox off to search only the chosen document type. Use the company selector to narrow active companies. Company-less documents are excluded.
+
+Tracking text can be copied where the browser permits clipboard access. Check the carrier separately for live status. A lot on an open transfer can be reserved. Verify done moves and quantities before confirming shipment. A linked invoice describes an order and does not prove that a particular serial was billed or paid.
+
+## Troubleshooting
+
+|Symptom|What to check|
+|---|---|
+|Installation fails|Check the server version, addon path and availability of both dependencies in Apps. Review the first server error.|
+|App missing or unavailable|Check the internal user role, active companies, company settings and native read permissions. Reload after role changes.|
+|Missing invoice, credit or delivery|Check that you can open it in the original app. Verify invoice lines, order lines, stock moves or explicit reversal links. Similar origin text alone cannot establish a link. Disabled categories and restricted intermediate lines interrupt discovery.|
+|No tracking or lot results|Check the transfer tracking field, movement lines, lot company and product. Enable the relevant categories.|
+|Several matches|Compare the separate groups and select one company. Different customers can reuse the same PO.|
+|Slow or limited results|Use the full reference, one company or direct-only mode. Search examines up to 20 direct hits per category and expands up to 25 anchors over three steps. A limit notice means results may be incomplete.|
+|Document unavailable|Search again. It may have been deleted or access may have changed.|
+|Blank screen or old controls|Check the server is using one copy of the addon, update it in Apps and reload the browser. For upgrades from development builds explicitly run the module update even if the old development version is higher.|
+
+For support email patelyash.gokul@gmail.com with your version, steps, expected behavior and a redacted example. Exclude passwords, production data and private URLs.
+
+## Technical reference
+
 
 ## ORM contract
 
@@ -19,7 +50,7 @@ Call gt.reference.search.service via the authenticated ORM. No custom route.
 
 For automated coverage run Odoo with --test-tags=/gt_cross_app_reference_search during installation or upgrade on an isolated test database.
 
-## Phase 3 integration
+## Relationship API
 
 Call gt.reference.search.service.trace_references(query, category=None, company_id=None, limit=100) via the authenticated ORM. Inputs, validation errors and open_document are as above. Use search_references for direct-only searches. Trace searches all enabled categories for authorized anchors. Category filters the output cards, including direct hits. Company filters apply before discovery and every step stays within the anchor company. Disabled categories cannot supply intermediate documents. The limit reserves up to that many direct cards. Additional related cards can exceed it.
 

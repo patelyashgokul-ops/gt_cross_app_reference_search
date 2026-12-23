@@ -310,3 +310,87 @@ class TestTrace(SearchCommon):
         self.assertIn(key(credit), self.trace("VENDOR165"))
         self.assertIn(key(self.po), self.trace("VC-778"))
         self.assertNotIn(key(self.so), self.rows_by_key)
+
+    # Final integration and hardening
+
+    def test_child_transfer_lot_scope(self):
+        child = self.picking(self.delivery.picking_type_id, "CHILD-ONLY")
+        child.backorder_id = self.delivery
+        self.movement(child, self.serial)
+        self.assertIn(key(child), self.trace(self.so.name))
+        self.assertNotIn(key(self.serial), self.rows_by_key)
+        self.assertIn(key(self.serial), self.trace(self.delivery.name))
+
+    def test_shared_transfer_evidence(self):
+        other = self.sale("ANOTHER-ORDER")
+        self.movement(self.delivery, self.serial, sale_line_id=self.order_line(other).id)
+        self.trace(self.delivery.name)
+        groups = {g["anchor_key"]: g["result_keys"] for g in self.data["transaction_groups"]}
+        self.assertIn(key(self.serial), groups[key(self.delivery)])
+        self.assertNotIn(key(self.serial), groups[key(self.so)])
+        self.assertNotIn(key(self.lot), groups[key(other)])
+
+    def test_company_field(self):
+        with patch.object(self.env["res.company"]._fields["name"], "groups", "base.group_system"):
+            self.assertNotIn(self.a.sudo().name, json.dumps(self.service.workspace_options()))
+            self.trace(self.so.name)
+            self.assertNotIn("company_name", self.rows_by_key[key(self.so)])
+
+    def test_rpc_boundaries(self):
+        from odoo.exceptions import ValidationError
+        for method in (self.service.trace_references, self.service.search_references):
+            with self.assertRaises(TypeError):
+                method()
+            for param in ("domain", "depth", "model", "fields"):
+                with self.assertRaises(TypeError):
+                    method("TRACE", **{param: [{}]})
+            for param in ({"category": [[]]}, {"limit": True}, {"limit": 101}):
+                with self.assertRaises(ValidationError):
+                    method("TRACE", **param)
+            for query in ("' OR 1=1 --", "<script>alert(1)</script>", "%%__", "東京🛒"):
+                self.assertEqual(method(query)["results"], [])
+        for ids in ([self.a.id] * 2, [True], [{}], [], [self.b.id]):
+            with self.assertRaises(AccessError):
+                self.service.with_context(allowed_company_ids=ids).trace_references("TRACE")
+        with self.assertRaises(AccessError):
+            self.as_user(self.env.ref("base.public_user")).workspace_options()
+
+    def test_duplicate_company_references(self):
+        self.other.name = self.quote.name
+        other = self.po.sudo().with_company(self.b).create({
+            "partner_id": self.partner_b.id, "partner_ref": self.po.partner_ref,
+        })
+        for query, first, second in ((self.quote.name, self.quote, self.other),
+                                     (self.po.partner_ref, self.po, other)):
+            for ids, expected in ((self.both, [first, second]), ([self.b.id], [second]), ([self.a.id], [first])):
+                self.trace(query, self.as_user(self.broad, ids))
+                self.assertEqual({k for k, r in self.rows_by_key.items() if r["is_direct_match"]},
+                                 {key(r) for r in expected})
+
+    def test_movement_completion_and_deletion(self):
+        for picking in (self.receipt, self.delivery):
+            picking.sudo().action_confirm()
+            picking.sudo().move_ids.write({"picked": True})
+            picking.sudo().button_validate()
+            self.trace(self.lot.name)
+            self.assertEqual(self.rows_by_key[key(picking)]["state"], "done")
+        draft = self.invoice(self.sol, "TEMPORARY-DOC")
+        identity = key(draft)
+        self.assertIn(identity, self.trace(self.so.name))
+        draft.sudo().unlink()
+        self.assertNotIn(identity, self.trace(self.so.name))
+
+    def test_native_backorder_and_return(self):
+        receipt = self.receipt.sudo()
+        receipt.move_ids.product_uom_qty = 2
+        receipt.action_confirm()
+        receipt.move_ids.picked = True
+        receipt.with_context(skip_backorder=True).button_validate()
+        self.assertEqual(receipt.state, "done")
+        backorder = self.env["stock.picking"].search([("backorder_id", "=", receipt.id)])
+        self.assertEqual(len(backorder), 1)
+        returned = receipt._create_return()
+        self.trace(receipt.name)
+        for record, link in ((backorder, "picking_to_backorder"), (returned, "picking_to_return")):
+            reasons = self.rows_by_key[key(record)]["relationship_reasons"]
+            self.assertIn(link, [reason["type"] for reason in reasons])

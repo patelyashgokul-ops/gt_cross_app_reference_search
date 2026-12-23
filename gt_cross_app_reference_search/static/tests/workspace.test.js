@@ -54,9 +54,11 @@ test("escaped document, query and evidence with shared membership", async () => 
 test("supersession, duplicate prevention, clearing and filter invalidation", async () => {
     const pending = [];
     onRpc("workspace_options", () => [{ id: 1, name: "QA", categories: ["sales"] }]);
-    onRpc("trace_references", ({ args }) => new Promise(resolve => {
-        pending.push(() => resolve({ query: args[0], results: [] }));
-    }));
+    for (const method of ["trace_references", "search_references"]) {
+        onRpc(method, ({ args }) => new Promise(resolve => {
+            pending.push(() => resolve({ query: args[0], results: [] }));
+        }));
+    }
     const app = await mountWithCleanup(Workspace, { props: { action: {} } });
     const submit = input => {
         app.state.input = input;
@@ -76,7 +78,8 @@ test("supersession, duplicate prevention, clearing and filter invalidation", asy
     await a;
     expect(app.state.result.query).toBe("second");
     expect(app.state.loading).toBe(false);
-    for (const invalidate of [() => app.clear(), () => app.filter("category", "sales")]) {
+    for (const invalidate of [() => app.clear(), () => app.filter("category", "sales"),
+        () => app.filter("related", false), () => app.filter("company", "1")]) {
         const request = submit("again");
         await animationFrame();
         invalidate();

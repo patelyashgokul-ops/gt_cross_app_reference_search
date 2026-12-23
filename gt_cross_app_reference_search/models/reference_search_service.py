@@ -58,7 +58,7 @@ class ReferenceSearch(models.AbstractModel):
         if active is None:
             active = [user.company_id.id]
         if (not isinstance(active, list) or not active or not all(map(_valid_id, active))
-                or not set(active) <= set(user.company_ids.ids)):
+                or len(set(active)) != len(active) or not set(active) <= set(user.company_ids.ids)):
             raise AccessError(self.env._("Invalid company selection."))
         return self.with_context({}, allowed_company_ids=active, lang=self.env.lang,
                                  prefetch_fields=False)
@@ -92,7 +92,8 @@ class ReferenceSearch(models.AbstractModel):
             categories = [p.category for p in PROVIDERS
                           if service._scope(p, company)[1] is not Domain.FALSE]
             if categories:
-                options.append(dict(id=company.id, name=company.name, categories=categories))
+                label = company.name if _readable(company, "name") else self.env._("Company %s", company.id)
+                options.append(dict(id=company.id, name=label, categories=categories))
         return options
 
     @api.model

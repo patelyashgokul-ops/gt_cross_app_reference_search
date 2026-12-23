@@ -35,10 +35,16 @@ def response(env, query, selected, paths, limited):
     for anchor, related in standalone.items():
         if selected[anchor]["category"] == "lots":
             continue
-        for keys in members.values():
-            if anchor in keys:
-                keys.update(related)
+        owners = [keys for keys in members.values() if anchor in keys]
+        if selected[anchor]["category"] == "inventory" and len(owners) > 1:
+            # A shared transfer proves no attribution of its lots to a particular order.
+            if related - covered:
+                members[anchor] = related
                 covered.update(related)
+            continue
+        for keys in owners:
+            keys.update(related)
+            covered.update(related)
     for key, row in selected.items():
         if key not in covered and row["is_direct_match"]:
             members[key] = standalone.get(key, {key})

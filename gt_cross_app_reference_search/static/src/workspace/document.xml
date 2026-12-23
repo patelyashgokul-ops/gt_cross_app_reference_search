@@ -9,6 +9,7 @@
                     <strong class="fs-5" t-out="r.reference"/>
                     <div t-if="r.partner_name" t-out="r.partner_name"/>
                     <div t-if="r.product_name" t-out="r.product_name"/>
+                    <small t-if="r.category === 'lots'">Check completed moves to confirm physical movement.</small>
                 </div>
             </div>
             <div>

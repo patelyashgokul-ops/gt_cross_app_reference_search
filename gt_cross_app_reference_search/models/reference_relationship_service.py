@@ -151,6 +151,12 @@ class Trace:
                 self.paths.append((extended, code))
                 if len(path) < DEPTH:
                     for next_code in NEXT.get(code, ()):
+                        # Child transfers can combine multiple orders. Lots for an
+                        # order must come through its own move lines.
+                        if next_code == "picking_to_lot" and code in (
+                            "picking_to_return", "picking_to_backorder"
+                        ) and root["model"] != PICK:
+                            continue
                         # A shared bill is never a bridge out of an order.
                         if next_code in ("invoice_to_sale", "bill_to_purchase") and root["model"] != ACCOUNT:
                             continue
