@@ -4,5 +4,6 @@
         <field name="tag">gt_cross_app_reference_search.workspace</field>
     </record>
     <menuitem id="menu_workspace" name="Cross-App Reference Search"
+              web_icon="gt_cross_app_reference_search,static/description/icon.png"
               action="action_workspace" groups="group_search_user" sequence="75"/>
 </odoo>

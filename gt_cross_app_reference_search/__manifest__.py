@@ -8,6 +8,7 @@
     "license": "OPL-1",
     "price": 59,
     "currency": "USD",
+    "images": ["static/description/banner.png"],
     "depends": ["stock_delivery", "purchase_stock"],
     "data": [
         "security/reference_search_security.xml",
